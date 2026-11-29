@@ -1,0 +1,25 @@
+# Dependabot opens a pull request each week for newer versions of the Python dependencies
+# (uv.lock) and of the GitHub Actions the workflows use, one per ecosystem: each group
+# puts that week's updates into a single PR, which test.yml checks. A version is only
+# proposed once it's 7 days old: a hijacked release is usually pulled before then.
+# Security fixes don't wait. Nothing merges itself: a person merges once test.yml passes.
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      uv:
+        patterns: ['*']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ['*']
