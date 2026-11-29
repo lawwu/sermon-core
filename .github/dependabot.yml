@@ -1,8 +1,11 @@
-# Dependabot opens a pull request each week for newer versions of the Python dependencies
-# (uv.lock) and of the GitHub Actions the workflows use, one per ecosystem: each group
-# puts that week's updates into a single PR, which test.yml checks. A version is only
-# proposed once it's 7 days old: a hijacked release is usually pulled before then.
-# Security fixes don't wait. Nothing merges itself: a person merges once test.yml passes.
+# Dependabot opens weekly pull requests for newer versions of the Python dependencies
+# (uv.lock) and of the GitHub Actions the workflows use, which test.yml checks.
+# Patch updates get their own group, so they arrive apart from minor and major ones.
+# .github/workflows/dependabot-merge.yml merges a pull request once its other checks
+# pass if it fixes a security alert or changes only patch versions; minor and major
+# updates wait for a person.
+# A version is only proposed once it's 7 days old: a hijacked release is usually pulled
+# before then. Security fixes don't wait.
 version: 2
 updates:
   - package-ecosystem: uv
@@ -12,8 +15,12 @@ updates:
     cooldown:
       default-days: 7
     groups:
+      uv-patch:
+        patterns: ['*']
+        update-types: [patch]
       uv:
         patterns: ['*']
+        update-types: [major, minor]
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -21,5 +28,9 @@ updates:
     cooldown:
       default-days: 7
     groups:
+      github-actions-patch:
+        patterns: ['*']
+        update-types: [patch]
       github-actions:
         patterns: ['*']
+        update-types: [major, minor]
