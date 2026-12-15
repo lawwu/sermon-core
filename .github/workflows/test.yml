@@ -9,9 +9,6 @@ jobs:
   pytest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: lawwu/actions/checkout-uv@cb8f5ac82485c710a5a5efad0c0f09a7964a712e
       - run: uv sync
       - run: uv run pytest -q
