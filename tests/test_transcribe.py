@@ -103,3 +103,19 @@ def test_older_mlx_uses_the_metal_namespace(monkeypatch):
     monkeypatch.setattr(t, "_MODEL", _FakeModel())
     t.transcribe_parakeet(Path("a.wav"))
     assert calls == [("metal.clear_cache",)]
+
+
+def test_audio_is_transcribed_in_short_chunks(monkeypatch):
+    # Parakeet skips sentences on long chunks (300 s lost 9% of one sermon's words).
+    _fake_mlx(monkeypatch)
+    seen = {}
+
+    class Model(_FakeModel):
+        def transcribe(self, path, chunk_duration, overlap_duration):
+            seen.update(chunk=chunk_duration, overlap=overlap_duration)
+            return super().transcribe(path, chunk_duration, overlap_duration)
+
+    monkeypatch.setattr(t, "_MODEL", Model())
+    t.transcribe_parakeet(Path("a.wav"))
+    assert seen["chunk"] <= 30
+    assert 0 < seen["overlap"] < seen["chunk"]

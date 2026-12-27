@@ -20,8 +20,12 @@ from pathlib import Path
 
 from .source import Source
 
-CHUNK_SECONDS = 300.0   # long chunks: fewer seams, fewer dropped repeats
-OVERLAP_SECONDS = 30.0
+# Short chunks: on long ones Parakeet silently skips whole sentences. On a
+# 46-minute sermon, 300 s chunks left nine stretches of 8-56 s with no text
+# (645 words); 120 s left seven, 60 s three, 30 s none.
+# Checked on five more recordings: 30 s dropped no sermon text that 300 s had.
+CHUNK_SECONDS = 30.0
+OVERLAP_SECONDS = 10.0
 MIN_BYTES_PER_SEC = 5.0  # healthy sermons yield ~15-35 bytes/sec of audio
 
 # MLX keeps freed GPU buffers in a cache for reuse and, by default, lets that
