@@ -29,8 +29,9 @@ for m in sc.find_references(text): ...         # spans + Reference, for marking 
   exists, so `ingest` is resumable and re-running only does what's missing.
   Metadata is cached in `metadata_path` (a live stream cached without a
   duration is refetched once it has ended).
-- **Transcription** is Parakeet TDT 0.6B v3 on MLX (Apple silicon), checked by
-  a words-per-minute yield gate. whisper.cpp with `-mc 0` is an optional
+- **Transcription** is Parakeet TDT 0.6B v3 on MLX (Apple silicon). Each stretch
+  of 2+ s with no words is heard a second time, and sentences the model is sure
+  of are put in. The result is checked by a words-per-minute yield gate. whisper.cpp with `-mc 0` is an optional
   fallback; when it isn't installed, a failing transcript is kept and marked
   `low_yield` for `heal` to revisit.
 - **References** come from titles (high precision) and transcripts. Speech-to-
