@@ -1,6 +1,6 @@
 [project]
 name = "sermon-core"
-version = "0.2.3"
+version = "0.2.4"
 description = "Ingest, transcribe, and load church sermon recordings: paragraphs, scripture references, series"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -11,7 +11,7 @@ sermon-record = "sermon_core.record:main"
 
 [project.optional-dependencies]
 # Transcription runs on Apple silicon (Parakeet on MLX); loading and parsing need neither.
-ingest = ["yt-dlp>=2025.1.1", "parakeet-mlx>=0.3"]
+ingest = ["yt-dlp>=2025.1.1", "parakeet-mlx>=0.7"]
 
 [dependency-groups]
 dev = [

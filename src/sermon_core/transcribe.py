@@ -15,7 +15,10 @@ keeps working unchanged.
 
 from __future__ import annotations
 
+import re
 import subprocess
+import tempfile
+import wave
 from pathlib import Path
 
 from .source import Source
@@ -26,6 +29,16 @@ from .source import Source
 # Checked on five more recordings: 30 s dropped no sermon text that 300 s had.
 CHUNK_SECONDS = 30.0
 OVERLAP_SECONDS = 10.0
+
+# Even at 30 s Parakeet now and then skips a sentence, so every stretch with no
+# words is heard again on its own, with a little audio either side. Most of
+# those stretches are music, where a second listen returns garbled lyrics, so a
+# recovered sentence is kept only if the model was sure of it.
+HOLE_SECONDS = 2.0
+HOLE_PAD_SECONDS = 3.0
+HOLE_MIN_CONFIDENCE = 0.96  # mean over a sentence's tokens
+HOLE_MIN_WORDS = 3  # one or two stray words are usually noise
+
 MIN_BYTES_PER_SEC = 5.0  # healthy sermons yield ~15-35 bytes/sec of audio
 
 # MLX keeps freed GPU buffers in a cache for reuse and, by default, lets that
@@ -71,17 +84,128 @@ def _parakeet():
     return _MODEL
 
 
+def _holes(tokens: list, duration: float) -> list[tuple[float, float]]:
+    """Stretches of HOLE_SECONDS or more with no words, including both ends of the audio."""
+    holes, end = [], 0.0
+    for start, token_end in [(t.start, t.end) for t in tokens] + [(duration, duration)]:
+        if start - end >= HOLE_SECONDS:
+            holes.append((end, start))
+        end = max(end, token_end)
+    return holes
+
+
+def _words(tokens: list) -> list[list]:
+    """Group tokens into words; a token that opens a word starts with a space."""
+    words: list[list] = []
+    for token in tokens:
+        if token.text.startswith(" ") or not words:
+            words.append([])
+        words[-1].append(token)
+    return words
+
+
+def _spelling(word: list) -> str:
+    return re.sub(r"[^\w']", "", "".join(t.text for t in word)).lower()
+
+
+def _trim_repeats(words: list[list], before: list[list], after: list[list]) -> list[list]:
+    """Drop words at either edge that the transcript already has next to the hole."""
+    spell = lambda ws: [_spelling(w) for w in ws]  # noqa: E731
+    for n in range(min(5, len(words), len(before)), 0, -1):
+        if spell(words[:n]) == spell(before[-n:]):
+            words = words[n:]
+            break
+    for n in range(min(5, len(words), len(after)), 0, -1):
+        if spell(words[-n:]) == spell(after[:n]):
+            words = words[:-n]
+            break
+    return words
+
+
+def _confident(words: list[list]) -> list[list]:
+    """Keep the sentences the model was sure of. A sentence shorter than
+    HOLE_MIN_WORDS is kept only beside a longer one that was."""
+    sentences: list[list[list]] = [[]]
+    for word in words:
+        sentences[-1].append(word)
+        if word[-1].text.rstrip().endswith((".", "?", "!")):
+            sentences.append([])
+    kept = []
+    for sentence in filter(None, sentences):
+        scores = [t.confidence for word in sentence for t in word]
+        sure = sum(scores) / len(scores) >= HOLE_MIN_CONFIDENCE
+        spoken = sum(bool(_spelling(word)) for word in sentence)
+        kept.append((sentence, sure and spoken > 0, spoken >= HOLE_MIN_WORDS))
+    out = []
+    for i, (sentence, sure, long_enough) in enumerate(kept):
+        beside = any(s and n for _, s, n in kept[max(0, i - 1) : i + 2])
+        if sure and (long_enough or beside):
+            out += sentence
+    return out
+
+
+def _listen(model, audio: wave.Wave_read, start: float, end: float) -> list:
+    """Tokens heard in [start, end] of the audio, timed from the start of the file."""
+    rate = audio.getframerate()
+    first = round(start * rate)
+    audio.setpos(first)
+    frames = audio.readframes(round(end * rate) - first)
+    with tempfile.TemporaryDirectory() as tmp:
+        clip = Path(tmp) / "hole.wav"
+        with wave.open(str(clip), "wb") as out:
+            out.setparams(audio.getparams())
+            out.writeframes(frames)
+        result = model.transcribe(
+            str(clip), chunk_duration=CHUNK_SECONDS, overlap_duration=OVERLAP_SECONDS
+        )
+    tokens = [t for sentence in result.sentences for t in sentence.tokens]
+    for token in tokens:
+        token.start += first / rate
+        token.end = token.start + token.duration
+    return tokens
+
+
+def _fill_holes(model, wav: Path, tokens: list) -> list:
+    """Listen again to each hole and return the tokens with recovered speech put in."""
+    with wave.open(str(wav), "rb") as audio:
+        duration = audio.getnframes() / audio.getframerate()
+        filled = []
+        for start, end in _holes(tokens, duration):
+            heard = _listen(
+                model, audio, max(0.0, start - HOLE_PAD_SECONDS), min(duration, end + HOLE_PAD_SECONDS)
+            )
+            # Token times wobble by about one 80 ms step between listens.
+            words = [w for w in _words(heard) if start - 0.1 <= w[0].start < end - 0.1]
+            words = _trim_repeats(
+                words,
+                before=_words([t for t in tokens if start - 10 <= t.start < start]),
+                after=_words([t for t in tokens if end <= t.start < end + 10]),
+            )
+            for token in (t for word in _confident(words) for t in word):
+                token.start = max(token.start, start)
+                filled.append(token)
+    return sorted(tokens + filled, key=lambda t: t.start) if filled else tokens
+
+
+def _sentences(tokens: list) -> list:
+    from parakeet_mlx.alignment import tokens_to_sentences
+
+    return tokens_to_sentences(tokens)
+
+
 def transcribe_parakeet(wav: Path) -> str:
     model = _parakeet()
     try:
         result = model.transcribe(
             str(wav), chunk_duration=CHUNK_SECONDS, overlap_duration=OVERLAP_SECONDS
         )
+        tokens = [t for sentence in result.sentences for t in sentence.tokens]
+        filled = _fill_holes(model, wav, tokens)
     finally:
         _mlx_memory_fn("clear_cache")()
     lines = [
         f"[{hms(s.start)} --> {hms(s.end)}]   {s.text.strip()}"
-        for s in result.sentences
+        for s in (result.sentences if filled is tokens else _sentences(filled))
         if s.text.strip()
     ]
     return "\n".join(lines) + "\n" if lines else ""

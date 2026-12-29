@@ -931,7 +931,7 @@ wheels = [
 
 [[package]]
 name = "sermon-core"
-version = "0.2.3"
+version = "0.2.4"
 source = { editable = "." }
 
 [package.optional-dependencies]
@@ -949,7 +949,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "parakeet-mlx", marker = "extra == 'ingest'", specifier = ">=0.3" },
+    { name = "parakeet-mlx", marker = "extra == 'ingest'", specifier = ">=0.7" },
     { name = "yt-dlp", marker = "extra == 'ingest'", specifier = ">=2025.1.1" },
 ]
 provides-extras = ["ingest"]
