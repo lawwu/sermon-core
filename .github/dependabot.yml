@@ -34,3 +34,12 @@ updates:
       github-actions:
         patterns: ['*']
         update-types: [major, minor]
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      pre-commit:
+        patterns: ['*']
