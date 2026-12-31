@@ -33,6 +33,7 @@ import copy
 import sys
 import types
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -43,7 +44,7 @@ def _fake_mlx(monkeypatch, top_level=True):
     """Install a stand-in mlx.core that records memory calls."""
     calls = []
     record = lambda name: lambda *args: calls.append((name, *args))
-    core = types.ModuleType("mlx.core")
+    core: Any = types.ModuleType("mlx.core")
     core.metal = types.SimpleNamespace(
         clear_cache=record("metal.clear_cache"),
         set_cache_limit=record("metal.set_cache_limit"),
@@ -51,7 +52,7 @@ def _fake_mlx(monkeypatch, top_level=True):
     if top_level:
         core.clear_cache = record("clear_cache")
         core.set_cache_limit = record("set_cache_limit")
-    pkg = types.ModuleType("mlx")
+    pkg: Any = types.ModuleType("mlx")
     pkg.core = core
     monkeypatch.setitem(sys.modules, "mlx", pkg)
     monkeypatch.setitem(sys.modules, "mlx.core", core)
@@ -129,7 +130,7 @@ def test_cache_is_emptied_when_transcription_fails(monkeypatch):
 def test_model_load_caps_the_cache_once(monkeypatch):
     calls = _fake_mlx(monkeypatch)
     loads = []
-    parakeet = types.ModuleType("parakeet_mlx")
+    parakeet: Any = types.ModuleType("parakeet_mlx")
     parakeet.from_pretrained = lambda name: loads.append(name) or _FakeModel()
     monkeypatch.setitem(sys.modules, "parakeet_mlx", parakeet)
     monkeypatch.setattr(t, "_MODEL", None)
@@ -189,7 +190,7 @@ def _run(monkeypatch, tmp_path, again, seconds=14.0, first=None):
     """Transcribe audio with a hole from 2.4 to 12 s. `again` is timed from the start of the
     clip, which is also the start of the file: the hole begins less than 3 s in."""
     _fake_mlx(monkeypatch)
-    alignment = types.ModuleType("parakeet_mlx.alignment")
+    alignment: Any = types.ModuleType("parakeet_mlx.alignment")
 
     def tokens_to_sentences(tokens):
         out = [[]]
