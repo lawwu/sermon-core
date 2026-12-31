@@ -96,8 +96,8 @@ alongside v1.
 ## Install
 
 ```bash
-uv add "sermon-core @ git+https://github.com/lawwu/sermon-core@v0.2.2"
-uv add "sermon-core[ingest] @ git+https://github.com/lawwu/sermon-core@v0.2.2"  # to transcribe
+uv add "sermon-core @ git+https://github.com/lawwu/sermon-core@v0.2.4"
+uv add "sermon-core[ingest] @ git+https://github.com/lawwu/sermon-core@v0.2.4"  # to transcribe
 ```
 
 ## Develop
@@ -105,7 +105,15 @@ uv add "sermon-core[ingest] @ git+https://github.com/lawwu/sermon-core@v0.2.2"  
 ```bash
 uv sync
 uv run pytest
+uv run ruff check
+uv run ty check
+uvx prek install   # optional: run the fast checks before each commit
 ```
 
 The `ingest` extra (yt-dlp, parakeet-mlx) is only needed to transcribe; the
 tests don't use it.
+
+The workflows' actions are locked to exact commits in
+`.github/workflows/actions.lock`. After changing one, relock with
+[`gh actions-lock`](https://github.com/github/gh-actions-lock) and lint with
+`uvx zizmor .github/`. Keep comments off `uses:` lines: relocking drops them.
