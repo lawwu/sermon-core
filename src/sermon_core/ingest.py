@@ -35,7 +35,7 @@ def ytdlp(*args: str, timeout: int = 1800) -> subprocess.CompletedProcess:
     so one slow video can't abort a whole ingest."""
     cmd = [sys.executable, "-m", "yt_dlp", *args]
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False)
     except subprocess.TimeoutExpired:
         return subprocess.CompletedProcess(cmd, 124, "", f"yt-dlp timed out after {timeout}s")
 
@@ -85,7 +85,7 @@ def download_wav16k(video_url: str, work_dir: Path) -> Path | None:
         conv = subprocess.run(
             [FFMPEG, "-hide_banner", "-loglevel", "error", "-y", "-i", str(files[0]),
              "-ar", "16000", "-ac", "1", str(wav)],
-            capture_output=True, text=True, timeout=1800,
+            capture_output=True, text=True, timeout=1800, check=False,
         )
     except subprocess.TimeoutExpired:
         return None

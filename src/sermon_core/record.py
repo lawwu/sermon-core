@@ -108,7 +108,7 @@ class SermonRecord:
     schema_version: str = SCHEMA_VERSION
 
     @classmethod
-    def from_dict(cls, data: dict) -> "SermonRecord":
+    def from_dict(cls, data: dict) -> SermonRecord:
         """Build from a dict, raising RecordError if it is not a valid record."""
         errors = validate(data)
         if errors:

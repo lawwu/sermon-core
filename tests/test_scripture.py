@@ -1,8 +1,9 @@
 from sermon_core.scripture import (
-    find_references,
-    books_named,
+    _BOOKS,
     book_slug,
+    books_named,
     extract_references,
+    find_references,
 )
 
 
@@ -90,3 +91,11 @@ def test_find_references_gives_spans_and_skips_invalid():
 def test_extract_references_dedupes_in_first_seen_order():
     assert [r.display for r in extract_references("John 3:16, Romans 8, John 3:16")] == \
         ["John 3:16", "Romans 8"]
+
+
+def test_every_book_name_and_alias_is_found_whole():
+    for book, aliases in _BOOKS:
+        for name in [book, *aliases]:
+            for text in (name, name.upper(), name.lower()):
+                [match] = find_references(f"see {text} 1.")
+                assert (match.text, match.reference.book) == (f"{text} 1", book)
