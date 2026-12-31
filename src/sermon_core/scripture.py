@@ -98,10 +98,28 @@ for _name, _aliases in _BOOKS:
     for _alias in _aliases:
         _ALIAS_TO_CANONICAL[_alias.lower()] = _name
 
-# Longest-first so "1 John" wins over "John", "Song of Solomon" over "Song"
-_ALL_NAMES = sorted(_ALIAS_TO_CANONICAL, key=len, reverse=True)
+
+def _names_pattern(names: list[str]) -> str:
+    """A regex for any of the names that shares their common beginnings.
+
+    Trying all 167 names one by one at every word is what made matching slow.
+    The rest of a name is tried before stopping short, so the longest one wins:
+    "Song of Solomon" over "Song".
+    """
+    rests: dict[str, list[str]] = {}
+    for name in names:
+        if name:
+            rests.setdefault(name[0], []).append(name[1:])
+    if not rests:
+        return ""
+    pattern = "(?:" + "|".join(re.escape(c) + _names_pattern(r) for c, r in rests.items()) + ")"
+    return pattern + "?" if "" in names else pattern
+
+
+_INITIALS = "".join(sorted({name[0] for name in _ALIAS_TO_CANONICAL}))
 _REF_RE = re.compile(
-    r"\b(" + "|".join(re.escape(n) for n in _ALL_NAMES) + r")\.?\s+"
+    rf"\b(?=[{_INITIALS}])"            # rules out most words at once
+    r"(" + _names_pattern(list(_ALIAS_TO_CANONICAL)) + r")\.?\s+"
     r"(\d{1,3})"                      # chapter
     r"(?:(?::|\.(?=\d))(\d{1,3}(?:\s*[-–]\s*\d{1,3})?))?"  # optional :verse, :verse-verse, or ASR's .verse
     r"\b(?!\s*/\d)",                  # not a date ("Mark 12/3/2023")
