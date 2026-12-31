@@ -1,8 +1,8 @@
 from sermon_core.scripture import (
-    find_references,
-    books_named,
     book_slug,
+    books_named,
     extract_references,
+    find_references,
 )
 
 

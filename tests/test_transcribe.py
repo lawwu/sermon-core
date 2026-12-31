@@ -42,7 +42,7 @@ from sermon_core import transcribe as t
 def _fake_mlx(monkeypatch, top_level=True):
     """Install a stand-in mlx.core that records memory calls."""
     calls = []
-    record = lambda name: lambda *args: calls.append((name, *args))  # noqa: E731
+    record = lambda name: lambda *args: calls.append((name, *args))
     core = types.ModuleType("mlx.core")
     core.metal = types.SimpleNamespace(
         clear_cache=record("metal.clear_cache"),

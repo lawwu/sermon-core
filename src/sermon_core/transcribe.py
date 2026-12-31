@@ -53,7 +53,7 @@ _MODEL = None
 
 
 def hms(seconds: float) -> str:
-    ms = int(round(seconds * 1000))
+    ms = round(seconds * 1000)
     h, rem = divmod(ms, 3_600_000)
     m, rem = divmod(rem, 60_000)
     s, ms = divmod(rem, 1000)
@@ -110,7 +110,7 @@ def _spelling(word: list) -> str:
 
 def _trim_repeats(words: list[list], before: list[list], after: list[list]) -> list[list]:
     """Drop words at either edge that the transcript already has next to the hole."""
-    spell = lambda ws: [_spelling(w) for w in ws]  # noqa: E731
+    spell = lambda ws: [_spelling(w) for w in ws]
     for n in range(min(5, len(words), len(before)), 0, -1):
         if spell(words[:n]) == spell(before[-n:]):
             words = words[n:]
@@ -221,7 +221,7 @@ def transcribe_whisper_cpp(wav: Path, config: Source) -> str:
     proc = subprocess.run(
         [str(config.whisper_bin), "-m", str(config.whisper_model),
          "-t", "7", "-mc", "0", "-f", str(wav)],
-        capture_output=True, text=True, timeout=3600,
+        capture_output=True, text=True, timeout=3600, check=False,
     )
     return proc.stdout if proc.returncode == 0 else ""
 

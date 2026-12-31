@@ -35,9 +35,9 @@ def group_series(sermons: list[Sermon], rules: list[dict]) -> list[MessageSeries
         for rule, group in zip(rules, groups):
             if rule.get("start", "00000000") > sermon.upload_date or sermon.upload_date > rule.get("end", "99999999"):
                 continue
-            if rule.get("exclude") and re.search(rule["exclude"], sermon.title, re.I):
+            if rule.get("exclude") and re.search(rule["exclude"], sermon.title, re.IGNORECASE):
                 continue
-            if rule.get("pattern") and not re.search(rule["pattern"], sermon.title, re.I):
+            if rule.get("pattern") and not re.search(rule["pattern"], sermon.title, re.IGNORECASE):
                 continue
             if book := rule.get("book"):
                 title_books = {r.book for r in sermon.references}
@@ -52,14 +52,14 @@ def group_series(sermons: list[Sermon], rules: list[dict]) -> list[MessageSeries
                         r"(?:turn|open) (?:with me )?(?:(?:your|our) bibles? )?"
                         r"(?:with me )?(?:over )?to\s+(?:the (?:book|gospel) of )?"
                         r"([123]?\s*[A-Za-z]+)\s+(?:chapter\b|\d+)",
-                        text, re.I,
+                        text, re.IGNORECASE,
                     )
                     # Standalone sermon recordings often start directly with
                     # the passage, without "turn your Bibles". Restrict this
                     # evidence to the opening, followed by a reading cue.
                     opening = re.search(
                         r"\b(Luke|Romans|Hebrews)\s+(?:chapter\s+)?(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)"
-                        r"[^.!?]{0,160}(?:read|verse)", text[:1500], re.I,
+                        r"[^.!?]{0,160}(?:read|verse)", text[:1500], re.IGNORECASE,
                     )
                     if opening:
                         introductions = [opening.group(1)]

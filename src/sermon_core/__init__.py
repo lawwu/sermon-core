@@ -8,8 +8,9 @@ The interface is what's exported here. Each site supplies its own output
 from .corpus import Corpus, load
 from .ingest import heal, ingest, ytdlp
 from .model import Sermon
-from .record import SermonRecord, validate as validate_record
 from .paragraphs import Paragraph
+from .record import SermonRecord
+from .record import validate as validate_record
 from .scripture import (
     BOOK_ORDER,
     Reference,
